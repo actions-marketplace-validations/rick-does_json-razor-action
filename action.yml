@@ -2,6 +2,10 @@ name: json-razor
 description: Collapse repeated structures in JSON, YAML, and NDJSON files
 author: rick-does
 
+branding:
+  icon: scissors
+  color: orange
+
 inputs:
   input:
     description: Input file path (relative to workspace root)
