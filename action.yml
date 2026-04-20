@@ -1,0 +1,62 @@
+name: json-razor
+description: Collapse repeated structures in JSON, YAML, and NDJSON files
+author: rick-does
+
+inputs:
+  input:
+    description: Input file path (relative to workspace root)
+    required: true
+  output:
+    description: Output file path (optional; if not set, outputs to stdout)
+    required: false
+  format:
+    description: 'Explicit format: json, yaml, or ndjson (auto-detected if omitted)'
+    required: false
+  keep:
+    description: Number of examples to keep per repeated structure
+    required: false
+    default: '1'
+  depth:
+    description: Stop collapsing below this nesting depth
+    required: false
+  truncate:
+    description: Max string length before truncating
+    required: false
+    default: '100'
+
+outputs:
+  result:
+    description: Collapsed JSON/YAML/NDJSON as a string (only if output file not specified)
+
+runs:
+  using: composite
+  steps:
+    - run: pip install json-razor
+      shell: bash
+
+    - id: run-razor
+      run: |
+        INPUT_FILE="${{ inputs.input }}"
+        OUTPUT_FILE="${{ inputs.output }}"
+        FORMAT="${{ inputs.format }}"
+        KEEP="${{ inputs.keep }}"
+        DEPTH="${{ inputs.depth }}"
+        TRUNCATE="${{ inputs.truncate }}"
+
+        # Build command
+        CMD="json-razor '$INPUT_FILE'"
+        [ -n "$FORMAT" ] && CMD="$CMD --format $FORMAT"
+        [ -n "$KEEP" ] && CMD="$CMD --keep $KEEP"
+        [ -n "$DEPTH" ] && CMD="$CMD --depth $DEPTH"
+        [ -n "$TRUNCATE" ] && CMD="$CMD --truncate $TRUNCATE"
+
+        if [ -n "$OUTPUT_FILE" ]; then
+          CMD="$CMD -o '$OUTPUT_FILE'"
+          eval "$CMD"
+        else
+          RESULT=$(eval "$CMD")
+          echo "result<<EOF" >> "$GITHUB_OUTPUT"
+          echo "$RESULT" >> "$GITHUB_OUTPUT"
+          echo "EOF" >> "$GITHUB_OUTPUT"
+        fi
+      shell: bash
